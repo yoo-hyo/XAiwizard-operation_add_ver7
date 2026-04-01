@@ -1,10 +1,9 @@
 ﻿import React, { useEffect, useMemo, useState } from 'react';
-import { Activity, Database, UserRound } from 'lucide-react';
+import { CalendarClock, CalendarDays, CalendarRange, Database } from 'lucide-react';
 import { getFeatureStore } from '../utils/api';
 import usePopupWindow from '../hooks/usePopupWindow';
 
 const MODELS_PER_PAGE = 6;
-const MY_DEPARTMENT = '군수 인공지능/소프트웨어개발과';
 
 function randomInt(min, max) {
   return Math.floor(Math.random() * (max - min + 1)) + min;
@@ -759,16 +758,31 @@ export default function OperationsPage() {
   const pagedModels = filtered.slice((currentPage - 1) * MODELS_PER_PAGE, currentPage * MODELS_PER_PAGE);
   const pageNumbers = Array.from({ length: totalPages }, (_, index) => index + 1);
 
-  const counts = {
-    all: MODELS.length,
-    deployed: MODELS.filter((model) => model.status === 'deployed').length,
-    mine: MODELS.filter((model) => model.status === 'deployed' && model.owner === MY_DEPARTMENT).length,
-  };
+  const scheduleCounts = useMemo(() => {
+    const result = { daily: 0, weekly: 0, monthly: 0, yearly: 0 };
+
+    MODELS.forEach((model) => {
+      const schedule = String(model.schedule || '').trim();
+
+      if (schedule.startsWith('매일')) {
+        result.daily += 1;
+      } else if (schedule.startsWith('매주')) {
+        result.weekly += 1;
+      } else if (schedule.startsWith('매월')) {
+        result.monthly += 1;
+      } else if (schedule.startsWith('매년')) {
+        result.yearly += 1;
+      }
+    });
+
+    return result;
+  }, []);
 
   const kpiCards = [
-    { key: 'all', label: '\uC804\uCCB4 \uBAA8\uB378', value: counts.all, Icon: Database, iconColor: '#78bfff' },
-    { key: 'deployed', label: '\uC6B4\uC601 \uC911', value: counts.deployed, Icon: Activity, iconColor: '#7dd3fc' },
-    { key: 'mine', label: '나의 부서 모델', value: counts.mine, Icon: UserRound, iconColor: '#93c5fd' },
+    { key: 'all', label: '전체 모델', value: MODELS.length, Icon: Database, iconColor: '#bfdbfe' },
+    { key: 'daily', label: '일간', value: scheduleCounts.daily, Icon: CalendarClock, iconColor: '#a7f3d0' },
+    { key: 'weekly', label: '주간', value: scheduleCounts.weekly, Icon: CalendarDays, iconColor: '#93c5fd' },
+    { key: 'monthly', label: '월간', value: scheduleCounts.monthly, Icon: CalendarRange, iconColor: '#fde68a' },
   ];
 
   const handleOpenDetail = (model) => {
@@ -797,28 +811,28 @@ export default function OperationsPage() {
             <h1 style={{ margin: 0, fontSize: '33px', color: '#fff' }}>{'AI \uC6B4\uC601\uC18C'}</h1>
             
           </div>
-          <div style={{ marginLeft: 'auto', width: 'min(100%, 540px)' }}>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(120px, 1fr))', gap: 10 }}>
+          <div style={{ marginLeft: 'auto', width: 'min(100%, 720px)' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(150px, 1.2fr) repeat(3, minmax(120px, 1fr))', gap: 8 }}>
               {kpiCards.map(({ key, label, value, Icon, iconColor }) => (
                 <div
                   key={key}
                   style={{
                     background: 'linear-gradient(180deg, rgba(72,124,193,0.52) 0%, rgba(54,103,167,0.45) 100%)',
                     borderRadius: 10,
-                    padding: '12px 14px',
+                    padding: '10px 12px',
                     border: '1px solid rgba(132, 184, 245, 0.25)',
                     boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.08)',
                   }}
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 8 }}>
                     <div>
-                      <div style={{ fontSize: 13, color: '#e7f2ff', marginBottom: 8, fontWeight: 700 }}>{label}</div>
-                      <div style={{ fontSize: 34, lineHeight: 1, fontWeight: 900, color: '#ffffff' }}>{value}</div>
+                      <div style={{ fontSize: 14, color: '#e7f2ff', marginBottom: 6, fontWeight: 800, letterSpacing: '0.01em', whiteSpace: 'nowrap' }}>{label}</div>
+                      <div style={{ fontSize: 30, lineHeight: 1, fontWeight: 900, color: '#ffffff' }}>{value}</div>
                     </div>
                     <div
                       style={{
-                        width: 46,
-                        height: 46,
+                        width: 40,
+                        height: 40,
                         borderRadius: '50%',
                         display: 'flex',
                         alignItems: 'center',
@@ -828,7 +842,7 @@ export default function OperationsPage() {
                         flexShrink: 0,
                       }}
                     >
-                      <Icon size={20} color={iconColor} strokeWidth={2.2} />
+                      <Icon size={18} color={iconColor} strokeWidth={2.1} />
                     </div>
                   </div>
                 </div>
@@ -859,7 +873,7 @@ export default function OperationsPage() {
             flexWrap: 'wrap',
           }}
         >
-          <div style={{ fontWeight: 700 }}>{'\uC804\uCCB4 \uBAA8\uB378'}</div>
+          <div style={{ fontWeight: 800, fontSize: '1.06rem', letterSpacing: '0.04em', color: '#e8f3ff' }}>{'전체 모델'}</div>
         </div>
 
         <div style={{ padding: 10, background: '#edf2f7', borderBottom: '1px solid #dde5ed' }}>
@@ -878,7 +892,7 @@ export default function OperationsPage() {
                 outline: 'none',
               }}
             >
-              <option value="all">운영부서: 전체</option>
+              <option value="all">운영부서</option>
               {ownerOptions.map((owner) => (
                 <option key={owner} value={owner}>{owner}</option>
               ))}
@@ -898,7 +912,7 @@ export default function OperationsPage() {
                 outline: 'none',
               }}
             >
-              <option value="">모델명: 전체</option>
+              <option value="">모델명</option>
               {modelNameOptions.map((name) => (
                 <option key={name} value={name}>{name}</option>
               ))}
@@ -918,7 +932,7 @@ export default function OperationsPage() {
                 outline: 'none',
               }}
             >
-              <option value="all">모델유형: 전체</option>
+              <option value="all">모델유형</option>
               <option value="분류">분류</option>
               <option value="예측">예측</option>
             </select>
@@ -978,7 +992,7 @@ export default function OperationsPage() {
                           alignSelf: 'stretch',
                         }}
                       >
-                        {String(displayOrder).padStart(2, '0')}
+                        {displayOrder}
                       </div>
                       <span style={{ width: 1, alignSelf: 'stretch', background: '#d9e2ec', flexShrink: 0, gridRow: '1 / span 2' }} />
                       <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
